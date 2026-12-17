@@ -86,7 +86,8 @@ small{font-size:10px;letter-spacing:2px;color:#866427}
 <h2 id="wrapTitle">Estilo de borde (wrap)</h2>
 <div class="grid" id="wrap"><button id="duplicate" data-icon="M4 4h16v16H4zM4 18l9-9 7 7M8 8h1">Duplicado</button><button id="solid" data-icon="M12 3a9 9 0 1 0 0 18c5 0-3-7 5-7s4-11-5-11M8 9h1m4-2h1m2 3h1">Color Sólido</button></div>
 <input type="color" id="color" hidden aria-label="Color del borde">
-<p id="hint" hidden>Por defecto la foto completa se adapta al formato y puede estirarse. Duplicado repite las cuatro franjas sin invertirlas. Con «Marcas y pie» se imprimen el marco, las marcas de corte y los datos del pedido. Si el original tiene bordes transparentes, la copia también será transparente. Usa Color Sólido para un marco continuo.</p>
+<label id="trimControl" hidden style="display:flex;align-items:center;margin-top:12px;gap:6px;letter-spacing:0;text-transform:none;font-size:12px"><input id="trim" type="checkbox" checked style="width:auto;accent-color:#213928">Limpiar filo exterior (0,4 % por lado)</label>
+<p id="hint" hidden>Desactiva la limpieza para conservar todos los píxeles del original. Duplicado repite las cuatro franjas sin invertirlas. Con «Marcas y pie» se imprimen el marco, las marcas de corte y los datos del pedido. Si el original tiene bordes transparentes, la copia también será transparente. Usa Color Sólido para un marco continuo.</p>
 <div id="sliders"></div>
 <div class="grid pair" id="details"><label class="tile">Pedido<input id="order" value="2264"></label><label class="tile">Ítem<input id="item" value="01-01"></label></div>
 <label class="tile">Notas impresión<textarea id="notes"></textarea></label>
@@ -128,6 +129,7 @@ for(const id of ['guides','fit']){
 }
 function active(id){return $(id).getAttribute('aria-pressed')==='true'}
 function refresh(){
+ $('trimControl').hidden=solid||!photo
  $('status').hidden=$('hint').hidden=!photo
  $('resolution').textContent='OUTPUT: '+$('dpi').value+' PPP'
  dims=sizes[index].map((v,i)=>vertical?sizes[index][i^1]:v)
@@ -150,6 +152,7 @@ function refresh(){
 }
 for(const id of ['order','item','notes']) $(id).oninput=refresh
 $('flip').onclick=()=>{vertical=!vertical;refresh()}
+$('trim').onchange=refresh
 $('duplicate').onclick=()=>{solid=false;refresh()}
 $('solid').onclick=()=>{solid=true;refresh()}
 $('color').oninput=refresh
@@ -203,13 +206,21 @@ function paint(canvas,W,H,offset){
  ctx.translate(0,-offset)
  ctx.beginPath();ctx.rect(mx,my,W-2*mx,H-2*my);ctx.clip()
  if(solid){ctx.fillStyle=$('color').value;ctx.fillRect(0,0,W,H);ctx.clearRect(x,y,w,h)}
- const fit=Math.min(w/photo.width,h/photo.height)
- const scaleX=active('fit')?fit:w/photo.width
- const scaleY=active('fit')?fit:h/photo.height
+ // Utilizar el mismo rectángulo fuente para el centro y las franjas.
+ const inset=!solid && $('trim').checked ? 0.004 : 0
+ const sourceW=photo.width*(1-2*inset),sourceH=photo.height*(1-2*inset)
+ const fit=Math.min(w/sourceW,h/sourceH)
+ const scaleX=active('fit')?fit:w/sourceW
+ const scaleY=active('fit')?fit:h/sourceH
  const sw=w/scaleX,sh=h/scaleY
  ctx.filter='saturate('+(100+Number($('sat').value))+'%)'
  // Repetir cada franja en su orientación original, incluidas las esquinas.
  const left=(photo.width-sw)/2,top=(photo.height-sh)/2
+ if(inset && active("fit")){
+   ctx.beginPath()
+   ctx.rect(sourceW*fit<w-0.01?x+(w-sourceW*fit)/2:0,sourceH*fit<h-0.01?y+(h-sourceH*fit)/2:0,sourceW*fit<w-0.01?sourceW*fit:W,sourceH*fit<h-0.01?sourceH*fit:H)
+   ctx.clip()
+ }
  const dx=w-(W-mx-x-w),dy=h-(H-my-y-h)
  const columns=solid?[[x,w,0]]:[[mx,x-mx,0],[x,w,0],[x+w,W-mx-x-w,dx]]
  const rows=solid?[[y,h,0]]:[[my,y-my,0],[y,h,0],[y+h,H-my-y-h,dy]]
