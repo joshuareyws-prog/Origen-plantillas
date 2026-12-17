@@ -76,7 +76,7 @@ small{font-size:10px;letter-spacing:2px;color:#866427}
 <form onsubmit="return false">
 <header><div id="logo" data-icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></div>
 <div><strong>GESTIÓN DE PLANTILLA</strong><small>Origen Lab</small></div>
-<button id="reset" title="Restablecer ajustes" data-icon="M3 4v6h6M3 10a9 9 0 1 1 1 7"></button></header><div id="tools" hidden><button id="change">Cambiar obra</button><button id="guides" aria-pressed="true">Marcas y pie</button><button id="fit" aria-pressed="false">Ajustar obra</button></div>
+<button id="reset" title="Restablecer ajustes" data-icon="M3 4v6h6M3 10a9 9 0 1 1 1 7"></button></header><div id="tools" hidden><button id="change">Cambiar obra</button><button id="guides" aria-pressed="true">Marcas y pie</button><button id="fit" aria-pressed="false">Mantener proporción</button></div>
 <h2>Formatos estrictos</h2><div class="grid" id="formats"></div>
 <div class="grid pair"><label class="tile"><b>CM</b>Ancho<input readonly id="width"></label><label class="tile"><b>CM</b>Alto<input readonly id="height"></label></div>
 <button id="flip" class="dark" data-icon="M4 7h16M8 3L4 7l4 4M20 17H4m12-4 4 4-4 4">INVERTIR FORMATO</button>
@@ -85,7 +85,7 @@ small{font-size:10px;letter-spacing:2px;color:#866427}
 <h2 id="wrapTitle">Estilo de borde (wrap)</h2>
 <div class="grid" id="wrap"><button id="duplicate" data-icon="M4 4h16v16H4zM4 18l9-9 7 7M8 8h1">Duplicado</button><button id="solid" data-icon="M12 3a9 9 0 1 0 0 18c5 0-3-7 5-7s4-11-5-11M8 9h1m4-2h1m2 3h1">Color Sólido</button></div>
 <input type="color" id="color" hidden aria-label="Color del borde">
-<p id="hint" hidden>Duplicado repite las cuatro franjas sin invertirlas. Con «Marcas y pie» se imprimen el marco, las marcas de corte y los datos del pedido. Si el original tiene bordes transparentes, la copia también será transparente. Usa Color Sólido para un marco continuo.</p>
+<p id="hint" hidden>Por defecto la foto completa se adapta al formato y puede estirarse. Duplicado repite las cuatro franjas sin invertirlas. Con «Marcas y pie» se imprimen el marco, las marcas de corte y los datos del pedido. Si el original tiene bordes transparentes, la copia también será transparente. Usa Color Sólido para un marco continuo.</p>
 <div id="sliders"></div>
 <div class="grid pair" id="details"><label class="tile">Pedido<input id="order" value="2264"></label><label class="tile">Ítem<input id="item" value="01-01"></label></div>
 <label class="tile">Notas impresión<textarea id="notes"></textarea></label>
@@ -161,15 +161,8 @@ $('stage').ondragleave=()=>$('stage').classList.remove('over')
 $('stage').ondrop=e=>{e.preventDefault();$('stage').ondragleave();loadPhoto(e.dataTransfer.files[0])}
 async function loadPhoto(file){
  if(!file||busy)return
- try{const img=await createImageBitmap(file);photo?.close();photo=img;$('fit').setAttribute('aria-pressed',file.type==='image/png' && hasTransparency(img));refresh()}
+ try{const img=await createImageBitmap(file);photo?.close();photo=img;$('fit').setAttribute('aria-pressed',false);refresh()}
  catch{alert('No se pudo abrir la imagen. Prueba con JPG, PNG o WebP.')}
-}
-function hasTransparency(img){
- const sample=document.createElement('canvas')
- sample.width=sample.height=64
- const ctx=sample.getContext('2d')
- ctx.drawImage(img,0,0,64,64)
- return ctx.getImageData(0,0,64,64).data.some((v,i)=>i%4===3 && v<255)
 }
 // CV centrado, extensión hasta CC y margen transparente hasta MT.
 function paint(canvas,W,H,offset){
@@ -182,8 +175,10 @@ function paint(canvas,W,H,offset){
  ctx.translate(0,-offset)
  ctx.beginPath();ctx.rect(mx,my,W-2*mx,H-2*my);ctx.clip()
  if(solid){ctx.fillStyle=$('color').value;ctx.fillRect(0,0,W,H);ctx.clearRect(x,y,w,h)}
- const scale=active("fit")?Math.min(w/photo.width,h/photo.height):Math.max(w/photo.width,h/photo.height)
- const sw=w/scale,sh=h/scale
+ const fit=Math.min(w/photo.width,h/photo.height)
+ const scaleX=active('fit')?fit:w/photo.width
+ const scaleY=active('fit')?fit:h/photo.height
+ const sw=w/scaleX,sh=h/scaleY
  ctx.filter='saturate('+(100+Number($('sat').value))+'%)'
  // Repetir cada franja en su orientación original, incluidas las esquinas.
  const left=(photo.width-sw)/2,top=(photo.height-sh)/2
@@ -193,7 +188,7 @@ function paint(canvas,W,H,offset){
  for(const [ty,th,sy] of rows){
    if(ty+th<=offset||ty>=offset+canvas.height)continue
    for(const [tx,tw,sx] of columns){
-     ctx.drawImage(photo,left+sx/scale,top+sy/scale,tw/scale,th/scale,tx,ty,tw,th)
+     ctx.drawImage(photo,left+sx/scaleX,top+sy/scaleY,tw/scaleX,th/scaleY,tx,ty,tw,th)
    }
  }
  ctx.restore()
@@ -206,20 +201,31 @@ function printMarks(ctx,W,H,offset,mx,my,x,y){
  const line=Math.max(1,Math.round(unit*.025))
  ctx.save()
  ctx.translate(0,-offset)
- ctx.fillStyle='#111'
+ // Girar únicamente la plantilla técnica para dejar el pedido a la izquierda.
+ if(vertical){
+   ctx.translate(W,0)
+   ctx.rotate(Math.PI/2)
+   ;[W,H,mx,my,x,y]=[H,W,my,mx,y,x]
+ }
+ ctx.fillStyle=ctx.strokeStyle='#111'
  ctx.lineWidth=line
- ctx.strokeStyle='#111'
- ctx.strokeRect(line/2,line/2,W-line,H-line)
- for(const edge of [mx,W-mx]){
-   ctx.fillRect(edge,0,line,H)
+ if(index<=1 || (index===2 && !vertical)) ctx.strokeRect(line/2,line/2,W-line,H-line)
+ if(index===0){
+   for(const edge of [mx,W-mx]) ctx.fillRect(edge,0,line,H)
+   for(const edge of [my,H-my]){
+     ctx.fillRect(0,edge,x,line)
+     ctx.fillRect(W-x,edge,x,line)
+   }
+ }else if(!vertical || index===1){
+   const arm=Math.round(unit)
+   for(const side of [-1,1])for(const end of [-1,1]){
+     const cx=side<0?mx:W-mx,cy=end<0?my:H-my
+     ctx.fillRect(cx,cy,side*arm,line)
+     ctx.fillRect(cx,cy,line,end*arm)
+   }
  }
- for(const edge of [my,H-my]){
-   ctx.fillRect(0,edge,x,line)
-   ctx.fillRect(W-x,edge,x,line)
- }
- // Centrar los campos en el margen inferior sin invadir la obra.
- if(offset+ctx.canvas.height>=H-my){
-   const font=Math.min(my*.31,unit*.31)
+ if(vertical || offset+ctx.canvas.height>=H-my){
+   const font=Math.min(my*.31,unit*[.31,.62,.93,.54,.54][index])
    ctx.font='bold '+font+'px Arial'
    ctx.textBaseline='middle'
    const fields=[['PEDIDO','order'],['CUADROS','item'],['NOTAS','notes']].map(([label,id])=>{
