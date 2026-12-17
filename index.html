@@ -83,9 +83,9 @@ small{font-size:10px;letter-spacing:2px;color:#866427}
 <article><summary data-icon="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5M12 8v.1">Dimensionado técnico final</summary>
 <div class="row">OBRA:<span></span></div><div class="row">CV:<span></span></div><div class="row">CC:<span></span></div><div class="row">MT SALIDA:<span></span></div></article>
 <h2 id="wrapTitle">Estilo de borde (wrap)</h2>
-<div class="grid" id="wrap"><button id="mirror" data-icon="M4 4h16v16H4zM4 18l9-9 7 7M8 8h1">Duplicado</button><button id="solid" data-icon="M12 3a9 9 0 1 0 0 18c5 0-3-7 5-7s4-11-5-11M8 9h1m4-2h1m2 3h1">Color Sólido</button></div>
+<div class="grid" id="wrap"><button id="duplicate" data-icon="M4 4h16v16H4zM4 18l9-9 7 7M8 8h1">Duplicado</button><button id="solid" data-icon="M12 3a9 9 0 1 0 0 18c5 0-3-7 5-7s4-11-5-11M8 9h1m4-2h1m2 3h1">Color Sólido</button></div>
 <input type="color" id="color" hidden aria-label="Color del borde">
-<p id="hint" hidden>Con «Marcas y pie» se imprimen el marco, las marcas de corte y los datos del pedido. Si el original tiene bordes transparentes, el reflejo también será transparente. Usa Color Sólido para un marco continuo.</p>
+<p id="hint" hidden>Duplicado repite las cuatro franjas sin invertirlas. Con «Marcas y pie» se imprimen el marco, las marcas de corte y los datos del pedido. Si el original tiene bordes transparentes, la copia también será transparente. Usa Color Sólido para un marco continuo.</p>
 <div id="sliders"></div>
 <div class="grid pair" id="details"><label class="tile">Pedido<input id="order" value="2264"></label><label class="tile">Ítem<input id="item" value="01-01"></label></div>
 <label class="tile">Notas impresión<textarea id="notes"></textarea></label>
@@ -136,7 +136,7 @@ function refresh(){
  el.textContent=dims.slice(i*2,i*2+2).map(n=>n.toFixed(digits)).join(i===3?'X':'x')+(i===3?' CM':' cm')
  })
  Array.from($('formats').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
- $('mirror').setAttribute('aria-pressed',!solid);$('solid').setAttribute('aria-pressed',solid)
+ $('duplicate').setAttribute('aria-pressed',!solid);$('solid').setAttribute('aria-pressed',solid)
  $('color').hidden=!solid
  $('save').disabled=!photo
  $('preview').hidden=$('tools').hidden=!photo
@@ -149,7 +149,7 @@ function refresh(){
 }
 for(const id of ['order','item','notes']) $(id).oninput=refresh
 $('flip').onclick=()=>{vertical=!vertical;refresh()}
-$('mirror').onclick=()=>{solid=false;refresh()}
+$('duplicate').onclick=()=>{solid=false;refresh()}
 $('solid').onclick=()=>{solid=true;refresh()}
 $('color').oninput=refresh
 $('reset').onclick=()=>{$('fit').setAttribute('aria-pressed',false);$('guides').setAttribute('aria-pressed',true);index=0;vertical=solid=false;HTMLFormElement.prototype.reset.call(document.forms[0]);refresh()}
@@ -185,12 +185,16 @@ function paint(canvas,W,H,offset){
  const scale=active("fit")?Math.min(w/photo.width,h/photo.height):Math.max(w/photo.width,h/photo.height)
  const sw=w/scale,sh=h/scale
  ctx.filter='saturate('+(100+Number($('sat').value))+'%)'
- const flips=solid?[0]:[-1,0,1]
- for(const i of flips)for(const j of flips){
- if(y+(j+1)*h<=offset||y+j*h>=offset+canvas.height)continue
- ctx.save();ctx.translate(x+(i>0?2*w:0),y+(j>0?2*h:0));ctx.scale(i?-1:1,j?-1:1)
- ctx.drawImage(photo,(photo.width-sw)/2,(photo.height-sh)/2,sw,sh,0,0,w,h)
- ctx.restore()
+ // Repetir cada franja en su orientación original, incluidas las esquinas.
+ const left=(photo.width-sw)/2,top=(photo.height-sh)/2
+ const dx=w-(W-mx-x-w),dy=h-(H-my-y-h)
+ const columns=solid?[[x,w,0]]:[[mx,x-mx,0],[x,w,0],[x+w,W-mx-x-w,dx]]
+ const rows=solid?[[y,h,0]]:[[my,y-my,0],[y,h,0],[y+h,H-my-y-h,dy]]
+ for(const [ty,th,sy] of rows){
+   if(ty+th<=offset||ty>=offset+canvas.height)continue
+   for(const [tx,tw,sx] of columns){
+     ctx.drawImage(photo,left+sx/scale,top+sy/scale,tw/scale,th/scale,tx,ty,tw,th)
+   }
  }
  ctx.restore()
  if(active('guides')) printMarks(ctx,W,H,offset,mx,my,x,y)
