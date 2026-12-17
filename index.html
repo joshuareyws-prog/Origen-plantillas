@@ -71,12 +71,13 @@ small{font-size:10px;letter-spacing:2px;color:#866427}
 #status svg{vertical-align:middle;margin-right:6px;color:#32503d}
 #status span+span svg{color:#987433}
 @media(max-width:760px){#status{top:6px;padding:6px 10px;font-size:8px;gap:6px;letter-spacing:.4px}}
+#notice{padding:10px;color:#213928;background:#FEF8F5;border-radius:10px;text-align:center;font-size:12px}
 </style>
 <main>
 <form onsubmit="return false">
 <header><div id="logo" data-icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></div>
 <div><strong>GESTIÓN DE PLANTILLA</strong><small>Origen Lab</small></div>
-<button id="reset" title="Restablecer ajustes" data-icon="M3 4v6h6M3 10a9 9 0 1 1 1 7"></button></header><div id="tools" hidden><button id="change">Cambiar obra</button><button id="guides" aria-pressed="true">Marcas y pie</button><button id="fit" aria-pressed="false">Mantener proporción</button></div>
+<button type="button" id="reset" aria-label="Reiniciar plantilla" title="Reiniciar plantilla y quitar obra" data-icon="M3 4v6h6M3 10a9 9 0 1 1 1 7"></button></header><div id="notice" role="status" hidden></div><div id="tools" hidden><button id="change">Cambiar obra</button><button id="guides" aria-pressed="true">Marcas y pie</button><button id="fit" aria-pressed="false">Mantener proporción</button></div>
 <h2>Formatos estrictos</h2><div class="grid" id="formats"></div>
 <div class="grid pair"><label class="tile"><b>CM</b>Ancho<input readonly id="width"></label><label class="tile"><b>CM</b>Alto<input readonly id="height"></label></div>
 <button id="flip" class="dark" data-icon="M4 7h16M8 3L4 7l4 4M20 17H4m12-4 4 4-4 4">INVERTIR FORMATO</button>
@@ -89,7 +90,7 @@ small{font-size:10px;letter-spacing:2px;color:#866427}
 <div id="sliders"></div>
 <div class="grid pair" id="details"><label class="tile">Pedido<input id="order" value="2264"></label><label class="tile">Ítem<input id="item" value="01-01"></label></div>
 <label class="tile">Notas impresión<textarea id="notes"></textarea></label>
-<footer class="grid"><button id="fresh" data-icon="M14 21H4V3h10l5 5v5M14 3v6h5M16 17h6m-3-3v6">NUEVO</button><button id="save" disabled>EXPORTAR MT<br>TRANSPARENTE</button></footer>
+<footer class="grid"><button type="button" id="fresh" data-icon="M14 21H4V3h10l5 5v5M14 3v6h5M16 17h6m-3-3v6">NUEVO</button><button id="save" disabled>EXPORTAR MT<br>TRANSPARENTE</button></footer>
 </form>
 <div id="stage"><button id="upload" data-icon="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M6 21l9-9q1-1 2 0l4 4M11 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0"><em>INGRESAR OBRA</em><span class="caption">Soporta formatos de alta resolución</span></button>
 <input type="file" accept="image/*" id="file" hidden><div id="status" hidden><span data-icon="M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6">AHORRO DE TINTA ACTIVO</span><span data-icon="M2 8l6-6 14 14-6 6zM11 5L8 8m6 0-2 2m5 1-3 3"><i id="resolution" style="font-style:normal"></i></span></div><canvas id="preview" hidden></canvas></div>
@@ -152,8 +153,28 @@ $('flip').onclick=()=>{vertical=!vertical;refresh()}
 $('duplicate').onclick=()=>{solid=false;refresh()}
 $('solid').onclick=()=>{solid=true;refresh()}
 $('color').oninput=refresh
-$('reset').onclick=()=>{$('fit').setAttribute('aria-pressed',false);$('guides').setAttribute('aria-pressed',true);index=0;vertical=solid=false;HTMLFormElement.prototype.reset.call(document.forms[0]);refresh()}
-$('fresh').onclick=()=>{photo?.close();photo=null;$('reset').click();$('order').value=$('item').value='';scrollTo(0,0)}
+let loadId=0,noticeTimer
+function resetTemplate(newOrder){
+ loadId++
+ photo?.close()
+ photo=null
+ $('preview').width=0
+ $('file').value=''
+ $('fit').setAttribute('aria-pressed',false)
+ $('guides').setAttribute('aria-pressed',true)
+ index=0
+ vertical=solid=false
+ HTMLFormElement.prototype.reset.call(document.forms[0])
+ if(newOrder) $('order').value=$('item').value=''
+ refresh()
+ scrollTo(0,0)
+ $('notice').textContent=newOrder?'Nueva plantilla':'Plantilla reiniciada'
+ $('notice').hidden=false
+ clearTimeout(noticeTimer)
+ noticeTimer=setTimeout(()=>{$('notice').hidden=true},2200)
+}
+$('reset').onclick=()=>resetTemplate(false)
+$('fresh').onclick=()=>resetTemplate(true)
 $('upload').onclick=$('change').onclick=()=>$('file').click()
 $('file').onchange=e=>{loadPhoto(e.target.files[0]);e.target.value=''}
 $('stage').ondragover=e=>{e.preventDefault();$('stage').classList.add('over')}
@@ -161,8 +182,15 @@ $('stage').ondragleave=()=>$('stage').classList.remove('over')
 $('stage').ondrop=e=>{e.preventDefault();$('stage').ondragleave();loadPhoto(e.dataTransfer.files[0])}
 async function loadPhoto(file){
  if(!file||busy)return
- try{const img=await createImageBitmap(file);photo?.close();photo=img;$('fit').setAttribute('aria-pressed',false);refresh()}
- catch{alert('No se pudo abrir la imagen. Prueba con JPG, PNG o WebP.')}
+ const request=++loadId
+ try{
+   const img=await createImageBitmap(file)
+   if(request!==loadId){img.close();return}
+   $('notice').hidden=true
+   photo?.close()
+   photo=img
+   $('fit').setAttribute('aria-pressed',false);refresh()}
+ catch{if(request===loadId)alert('No se pudo abrir la imagen. Prueba con JPG, PNG o WebP.')}
 }
 // CV centrado, extensión hasta CC y margen transparente hasta MT.
 function paint(canvas,W,H,offset){
