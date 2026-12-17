@@ -237,7 +237,7 @@ function paint(canvas,W,H,offset){
 // Misma geometría para la vista previa y cada franja del PNG.
 function printMarks(ctx,W,H,offset,mx,my,x,y){
  const unit=W/dims[6]
- const line=Math.max(1,Math.round(unit*.025))
+ const line=Math.max(ctx.canvas===$("preview")?2:1,Math.round(unit*.025))
  ctx.save()
  ctx.translate(0,-offset)
  // Girar únicamente la plantilla técnica para dejar el pedido a la izquierda.
@@ -248,14 +248,14 @@ function printMarks(ctx,W,H,offset,mx,my,x,y){
  }
  ctx.fillStyle=ctx.strokeStyle='#111'
  ctx.lineWidth=line
- if(index<=1 || (index===2 && !vertical)) ctx.strokeRect(line/2,line/2,W-line,H-line)
+ ctx.strokeRect(line/2,line/2,W-line,H-line)
  if(index===0){
    for(const edge of [mx,W-mx]) ctx.fillRect(edge,0,line,H)
    for(const edge of [my,H-my]){
      ctx.fillRect(0,edge,x,line)
      ctx.fillRect(W-x,edge,x,line)
    }
- }else if(!vertical || index===1){
+ }else{
    const arm=Math.round(unit)
    for(const side of [-1,1])for(const end of [-1,1]){
      const cx=side<0?mx:W-mx,cy=end<0?my:H-my
