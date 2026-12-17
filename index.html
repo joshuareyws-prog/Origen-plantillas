@@ -52,26 +52,31 @@ footer{margin-top:24px}footer button{height:70px;border-radius:16px;background:#
 #upload{background:none;border:none;display:flex;flex-direction:column;color:#213928;width:100%;height:100%}
 #upload svg{width:128px;height:128px;padding:40px;background:white;border-radius:40px;color:#e5e5e5;box-shadow:0 24px 40px #0002;margin-bottom:22px;stroke-width:2}
 em{font-size:24px;letter-spacing:-1.2px}
-#preview{max-width:90%;max-height:calc(100dvh - 210px);box-shadow:0 10px 30px #0002;background:repeating-conic-gradient(#fff 0 25%,#eee 0 50%) 0/18px 18px}
-#tools{display:flex;gap:8px;position:absolute;bottom:16px;padding:0 18px}
+#preview{max-width:90%;max-height:calc(100dvh - 210px);box-shadow:0 10px 30px #0002;background:white;outline:8px solid white;margin-top:64px}
+#tools{display:flex;gap:8px;margin-top:20px}
 [hidden]{display:none!important}
-@media(max-width:760px){main{display:flex;flex-direction:column;padding:12px;gap:16px}#stage{order:-1;height:36dvh;min-height:245px;position:relative;top:0;border-radius:32px}#preview{max-height:24dvh;margin-bottom:40px}#upload svg{width:88px;height:88px;padding:24px;margin-bottom:6px}form{padding:20px}article{padding:16px}.row:last-child span{font-size:15px}}
+@media(max-width:760px){main{display:flex;flex-direction:column;padding:12px;gap:16px}#stage{order:-1;height:36dvh;min-height:245px;position:relative;top:0;border-radius:32px}#preview{max-height:25dvh;margin-top:44px}#upload svg{width:88px;height:88px;padding:24px;margin-bottom:6px}form{padding:20px}article{padding:16px}.row:last-child span{font-size:15px}}
 small{font-size:10px;letter-spacing:2px;color:#866427}
 #logo,#upload svg{color:#B6914E}
 #logo{background:#213928}
 #upload svg{background:#FEF8F5}
 #save:enabled,#flip{background:#213928;color:white}
-#tools button{padding:0 12px}
+#tools button{padding:0 3px;flex:1}
 #tools button[aria-pressed=true],#formats button[aria-pressed=true]{border-color:#B6914E;box-shadow:inset 0 -3px #B6914E}
 #color{height:38px;cursor:pointer;margin-top:8px}
 #hint{font-size:11px;font-weight:600;color:#526857;margin:10px 0 0}
 @media(max-width:760px){#tools{gap:4px;bottom:8px;padding:0}#tools button{padding:0 6px}}
+#status{position:absolute;top:26px;background:#ffffffad;border:1px solid white;border-radius:40px;padding:12px 22px;display:flex;align-items:center;gap:16px;letter-spacing:1px}
+#status span+span{border-left:1px solid #ccc;padding-left:16px}
+#status svg{vertical-align:middle;margin-right:6px;color:#32503d}
+#status span+span svg{color:#987433}
+@media(max-width:760px){#status{top:6px;padding:6px 10px;font-size:8px;gap:6px;letter-spacing:.4px}}
 </style>
 <main>
 <form onsubmit="return false">
 <header><div id="logo" data-icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></div>
 <div><strong>GESTIÓN DE PLANTILLA</strong><small>Origen Lab</small></div>
-<button id="reset" title="Restablecer ajustes" data-icon="M3 4v6h6M3 10a9 9 0 1 1 1 7"></button></header>
+<button id="reset" title="Restablecer ajustes" data-icon="M3 4v6h6M3 10a9 9 0 1 1 1 7"></button></header><div id="tools" hidden><button id="change">Cambiar obra</button><button id="guides" aria-pressed="true">Marcas y pie</button><button id="fit" aria-pressed="false">Ajustar obra</button></div>
 <h2>Formatos estrictos</h2><div class="grid" id="formats"></div>
 <div class="grid pair"><label class="tile"><b>CM</b>Ancho<input readonly id="width"></label><label class="tile"><b>CM</b>Alto<input readonly id="height"></label></div>
 <button id="flip" class="dark" data-icon="M4 7h16M8 3L4 7l4 4M20 17H4m12-4 4 4-4 4">INVERTIR FORMATO</button>
@@ -80,14 +85,14 @@ small{font-size:10px;letter-spacing:2px;color:#866427}
 <h2 id="wrapTitle">Estilo de borde (wrap)</h2>
 <div class="grid" id="wrap"><button id="mirror" data-icon="M4 4h16v16H4zM4 18l9-9 7 7M8 8h1">Duplicado</button><button id="solid" data-icon="M12 3a9 9 0 1 0 0 18c5 0-3-7 5-7s4-11-5-11M8 9h1m4-2h1m2 3h1">Color Sólido</button></div>
 <input type="color" id="color" hidden aria-label="Color del borde">
-<p id="hint" hidden>La línea verde marca CV y la dorada marca CC. Las guías no se imprimen. Si el original tiene bordes transparentes, el reflejo también será transparente. Usa Color Sólido para un marco continuo.</p>
+<p id="hint" hidden>Con «Marcas y pie» se imprimen el marco, las marcas de corte y los datos del pedido. Si el original tiene bordes transparentes, el reflejo también será transparente. Usa Color Sólido para un marco continuo.</p>
 <div id="sliders"></div>
 <div class="grid pair" id="details"><label class="tile">Pedido<input id="order" value="2264"></label><label class="tile">Ítem<input id="item" value="01-01"></label></div>
 <label class="tile">Notas impresión<textarea id="notes"></textarea></label>
 <footer class="grid"><button id="fresh" data-icon="M14 21H4V3h10l5 5v5M14 3v6h5M16 17h6m-3-3v6">NUEVO</button><button id="save" disabled>EXPORTAR MT<br>TRANSPARENTE</button></footer>
 </form>
 <div id="stage"><button id="upload" data-icon="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M6 21l9-9q1-1 2 0l4 4M11 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0"><em>INGRESAR OBRA</em><span class="caption">Soporta formatos de alta resolución</span></button>
-<input type="file" accept="image/*" id="file" hidden><canvas id="preview" hidden></canvas><div id="tools" hidden><button id="change">Cambiar obra</button><button id="guides" aria-pressed="true">Guías CV / CC</button><button id="fit" aria-pressed="false">Ajustar obra</button></div></div>
+<input type="file" accept="image/*" id="file" hidden><div id="status" hidden><span data-icon="M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM8 12l3 3 5-6">AHORRO DE TINTA ACTIVO</span><span data-icon="M2 8l6-6 14 14-6 6zM11 5L8 8m6 0-2 2m5 1-3 3"><i id="resolution" style="font-style:normal"></i></span></div><canvas id="preview" hidden></canvas></div>
 </main>
 <script>
 const $=id=>document.getElementById(id)
@@ -122,7 +127,8 @@ for(const id of ['guides','fit']){
 }
 function active(id){return $(id).getAttribute('aria-pressed')==='true'}
 function refresh(){
- $('hint').hidden=!photo
+ $('status').hidden=$('hint').hidden=!photo
+ $('resolution').textContent='OUTPUT: '+$('dpi').value+' PPP'
  dims=sizes[index].map((v,i)=>vertical?sizes[index][i^1]:v)
  $('width').value=dims[0];$('height').value=dims[1]
  document.querySelectorAll('.row span').forEach((el,i)=>{
@@ -139,17 +145,9 @@ function refresh(){
  const c=$('preview'),scale=1500/Math.max(dims[6],dims[7])
  c.width=Math.round(dims[6]*scale);c.height=Math.round(dims[7]*scale)
  paint(c,c.width,c.height,0)
- if(active('guides')){
-   const ctx=c.getContext('2d')
-   for(const [i,color] of [[4,'#B6914E'],[2,'#213928']]){
-     const w=c.width*dims[i]/dims[6],h=c.height*dims[i+1]/dims[7]
-     const rect=[(c.width-w)/2,(c.height-h)/2,w,h]
-     ctx.strokeStyle='white';ctx.lineWidth=5;ctx.strokeRect(...rect)
-     ctx.strokeStyle=color;ctx.lineWidth=3;ctx.strokeRect(...rect)
-   }
- }
  }
 }
+for(const id of ['order','item','notes']) $(id).oninput=refresh
 $('flip').onclick=()=>{vertical=!vertical;refresh()}
 $('mirror').onclick=()=>{solid=false;refresh()}
 $('solid').onclick=()=>{solid=true;refresh()}
@@ -193,6 +191,49 @@ function paint(canvas,W,H,offset){
  ctx.save();ctx.translate(x+(i>0?2*w:0),y+(j>0?2*h:0));ctx.scale(i?-1:1,j?-1:1)
  ctx.drawImage(photo,(photo.width-sw)/2,(photo.height-sh)/2,sw,sh,0,0,w,h)
  ctx.restore()
+ }
+ ctx.restore()
+ if(active('guides')) printMarks(ctx,W,H,offset,mx,my,x,y)
+}
+
+// Misma geometría para la vista previa y cada franja del PNG.
+function printMarks(ctx,W,H,offset,mx,my,x,y){
+ const unit=W/dims[6]
+ const line=Math.max(1,Math.round(unit*.025))
+ ctx.save()
+ ctx.translate(0,-offset)
+ ctx.fillStyle='#111'
+ ctx.lineWidth=line
+ ctx.strokeStyle='#111'
+ ctx.strokeRect(line/2,line/2,W-line,H-line)
+ for(const edge of [mx,W-mx]){
+   ctx.fillRect(edge,0,line,H)
+ }
+ for(const edge of [my,H-my]){
+   ctx.fillRect(0,edge,x,line)
+   ctx.fillRect(W-x,edge,x,line)
+ }
+ // Centrar los campos en el margen inferior sin invadir la obra.
+ if(offset+ctx.canvas.height>=H-my){
+   const font=Math.min(my*.31,unit*.31)
+   ctx.font='bold '+font+'px Arial'
+   ctx.textBaseline='middle'
+   const fields=[['PEDIDO','order'],['CUADROS','item'],['NOTAS','notes']].map(([label,id])=>{
+     const value=$(id).value.trim().replace(/\s+/g,' ')||'S/N'
+     const labelWidth=ctx.measureText(label).width+font*.5
+     const boxWidth=Math.min(W*(id==='notes'?.42:.15),ctx.measureText(value).width+font*2)
+     return {label,value,labelWidth,boxWidth}
+   })
+   const gap=font*2.3
+   let left=(W-fields.reduce((n,f)=>n+f.labelWidth+f.boxWidth,2*gap))/2
+   const mid=H-my*.42
+   for(const {label,value,labelWidth,boxWidth} of fields){
+     ctx.fillText(label,left,mid)
+     left+=labelWidth
+     ctx.strokeRect(left,mid-font*.8,boxWidth,font*1.6)
+     ctx.fillText(value,left+font,mid,boxWidth-font*2)
+     left+=boxWidth+gap
+   }
  }
  ctx.restore()
 }
