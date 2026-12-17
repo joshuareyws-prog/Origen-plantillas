@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestión de plantilla</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f9fb;color:#181818;font:900 10px/1.5 system-ui,sans-serif}
+main{max-width:1584px;margin:auto;padding:24px;display:grid;grid-template-columns:360px 1fr;gap:32px}
+form,.tile,button,#stage{border-radius:16px}
+form{background:white;border:1px solid #e5e5e5;padding:24px;border-radius:40px;box-shadow:0 4px 6px #0002}
+header,section,.row,summary{display:flex;align-items:center;gap:12px}
+header{padding-bottom:16px;border-bottom:1px solid #f5f5f5}
+strong{font-size:14px;letter-spacing:-.6px}
+small,h2,label,.caption,summary{color:#a2a5ab;letter-spacing:1px;text-transform:uppercase}
+small{display:block;font-size:8px}
+button,input,textarea{color:inherit;font:inherit;border:0;min-width:0}
+button{cursor:pointer;background:#fafafa;border:1px solid #f5f5f5;color:#9ea1a6;border-radius:12px;min-height:41px;display:flex;align-items:center;justify-content:center;gap:8px}
+button:hover:enabled{border-color:#888}
+button:disabled{cursor:default;color:#d4d4d4}
+.dark,button[aria-pressed=true],#logo{background:#181818;color:white;border-color:transparent;box-shadow:0 8px 16px -6px #0003}
+#logo{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;box-shadow:none}
+svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+header svg{width:18px;height:18px}
+#reset{margin-left:auto;background:white;border-color:transparent;min-width:34px;min-height:34px}
+#quality{margin-top:24px;width:100%;height:52px;border-radius:16px;border-width:2px}
+h2{font-size:10px;margin:24px 4px 16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pair{gap:12px;margin-top:24px}
+.tile{display:block;background:#fafafa;border:1px solid #e5e5e5;box-shadow:0 1px 3px #0001;padding:16px;min-width:0}
+.tile:focus-within{border-color:#888}
+b{float:right;background:#e5e5e5;color:black;border-radius:20px;padding:2px 8px;font-size:9px;letter-spacing:0}
+input,textarea{background:transparent;width:100%;outline:none}
+.pair input{font-size:18px;color:#181818;display:block;margin-top:12px;padding:0}
+#flip{margin:16px 0 24px;width:100%;min-height:39px;letter-spacing:1px}
+article{padding:20px;background:#181818;border-radius:16px;color:white;box-shadow:0 14px 26px -12px #0004;height:186px}
+summary{color:#797979;gap:6px;margin-bottom:13px}
+.row{justify-content:space-between;font:bold 12px/24px Georgia,serif}
+.row:nth-child(3){color:#00e7af}.row:nth-child(4){color:#50acff}
+.row:last-child{margin-top:4px;padding-top:12px;border-top:1px solid #282828;font:900 12px system-ui;letter-spacing:-.6px}
+.row:last-child span{font-size:18px}
+#wrapTitle{border-top:1px solid #f5f5f5;padding-top:16px;margin:24px 0 12px;padding-left:4px}
+#wrap button{min-height:33px}
+section{margin-top:12px}
+section input[type=number]{background:white;width:76px;border-radius:8px;border:1px solid #ddd;padding:3px 6px;font-size:12px;text-align:center;color:#181818}
+input[type=range]{appearance:none;flex:1;background:#e5e5e5;height:8px;border-radius:9px;margin:0;cursor:pointer}
+::-webkit-slider-thumb{appearance:none;background:#222;width:11px;height:11px}
+form>.tile,#details{margin-top:16px}
+textarea{display:block;resize:none;height:38px;color:#181818}
+footer{margin-top:24px}footer button{height:70px;border-radius:16px;background:#f5f5f5;color:#737373}
+#stage{position:sticky;top:24px;height:calc(100dvh - 48px);background:#e5e7eb;box-shadow:inset 0 2px 5px #0001;border-radius:56px;display:grid;place-items:center;min-width:0}
+#stage.over{outline:3px dashed #888}
+#upload{background:none;border:none;display:flex;flex-direction:column;color:#181818;width:100%;height:100%}
+#upload svg{width:128px;height:128px;padding:40px;background:white;border-radius:40px;color:#e5e5e5;box-shadow:0 24px 40px #0002;margin-bottom:22px;stroke-width:2}
+em{font-size:24px;letter-spacing:-1.2px}
+#preview{max-width:90%;max-height:calc(100dvh - 210px);box-shadow:0 10px 30px #0002;background:repeating-conic-gradient(#fff 0 25%,#eee 0 50%) 0/18px 18px}
+#change{position:absolute;bottom:16px;padding:0 18px}
+[hidden]{display:none!important}
+output{display:block;margin-top:10px;font-size:12px}
+@media(max-width:760px){main{display:flex;flex-direction:column;padding:12px;gap:16px}#stage{order:-1;height:36dvh;min-height:245px;position:relative;top:0;border-radius:32px}#preview{max-height:24dvh;margin-bottom:40px}#upload svg{width:88px;height:88px;padding:24px;margin-bottom:6px}form{padding:20px}article{padding:16px}.row:last-child span{font-size:15px}}
+</style>
+<main>
+<form onsubmit="return false">
+<header><div id="logo" data-icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"></div>
+<div><strong>GESTIÓN DE PLANTILLA</strong><small>Versión 5.5.0-stable</small></div>
+<button id="reset" title="Restablecer ajustes" data-icon="M3 4v6h6M3 10a9 9 0 1 1 1 7"></button></header>
+<button id="quality" disabled data-icon="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M16 16l-3-3M14 11a3 3 0 1 1-6 0 3 3 0 1 1 6 0">ANÁLISIS DE CALIDAD</button>
+<output id="report" hidden></output>
+<h2>Formatos estrictos</h2><div class="grid" id="formats"></div>
+<div class="grid pair"><label class="tile"><b>CM</b>Ancho<input readonly id="width"></label><label class="tile"><b>CM</b>Alto<input readonly id="height"></label></div>
+<button id="flip" class="dark" data-icon="M4 7h16M8 3L4 7l4 4M20 17H4m12-4 4 4-4 4">INVERTIR FORMATO</button>
+<article><summary data-icon="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v5M12 8v.1">Dimensionado técnico final</summary>
+<div class="row">OBRA:<span></span></div><div class="row">CV:<span></span></div><div class="row">CC:<span></span></div><div class="row">MT SALIDA:<span></span></div></article>
+<h2 id="wrapTitle">Estilo de borde (wrap)</h2>
+<div class="grid" id="wrap"><button id="mirror" data-icon="M4 4h16v16H4zM4 18l9-9 7 7M8 8h1">Duplicado</button><button id="solid" data-icon="M12 3a9 9 0 1 0 0 18c5 0-3-7 5-7s4-11-5-11M8 9h1m4-2h1m2 3h1">Color Sólido</button></div>
+<input type="color" id="color" hidden aria-label="Color del borde">
+<div id="sliders"></div>
+<div class="grid pair" id="details"><label class="tile">Pedido<input id="order" value="2264"></label><label class="tile">Ítem<input id="item" value="01-01"></label></div>
+<label class="tile">Notas impresión<textarea id="notes"></textarea></label>
+<footer class="grid"><button id="fresh" data-icon="M14 21H4V3h10l5 5v5M14 3v6h5M16 17h6m-3-3v6">NUEVO</button><button id="save" disabled>EXPORTAR MT<br>TRANSPARENTE</button></footer>
+</form>
+<div id="stage"><button id="upload" data-icon="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M6 21l9-9q1-1 2 0l4 4M11 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0"><em>INGRESAR OBRA</em><span class="caption">Soporta formatos de alta resolución</span></button>
+<input type="file" accept="image/*" id="file" hidden><canvas id="preview" hidden></canvas><button id="change" hidden>Cambiar obra</button></div>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const sizes=[[30,20,30.5,20.5,32.5,22.5,34.5,24.5],[60,40,60.5,40.5,64,44,68,48],[90,60,92,61.36,97,64.65,99,72],[120,80,122,82,126,86,130,90],[150,100,152,102,156,106,160,110]]
+let index=0, vertical=false, solid=false, photo, dims, busy=false
+sizes.forEach(([w,h],i)=>{
+ const btn=document.createElement('button')
+ btn.textContent=w+'x'+h+' CM'
+ btn.onclick=()=>{index=i;refresh()}
+ $('formats').append(btn)
+})
+for(const [id,title,min,max,val,path] of [
+ ['sat','Saturación color',-50,50,-20,$('solid').dataset.icon],
+ ['dpi','Fijar PPP (máx 300)',72,300,300,'M14 2L4 14h7l-1 8 10-13h-7z']]){
+ const box=document.createElement('div')
+ box.className='tile'
+ box.style.marginTop='16px'
+ box.innerHTML='<label data-icon="'+path+'" for="'+id+'">'+title+'</label><section><input type="range" aria-label="'+title+'"><input type="number" id="'+id+'"></section>'
+ $('sliders').append(box)
+ const [range,num]=box.querySelectorAll('input')
+ for(const input of [range,num]) Object.assign(input,{min,max,defaultValue:val})
+ range.oninput=()=>{num.value=range.value;refresh()}
+ num.oninput=()=>{if(num.value && num.validity.valid){range.value=num.value;refresh()}}
+ num.onchange=()=>{range.value=num.value||val;range.oninput()}
+}
+document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin','<svg style="vertical-align:middle" viewBox="0 0 24 24"><path d="'+el.dataset.icon+'"/></svg> '))
+function refresh(){
+ dims=sizes[index].map((v,i)=>vertical?sizes[index][i^1]:v)
+ $('width').value=dims[0];$('height').value=dims[1]
+ document.querySelectorAll('.row span').forEach((el,i)=>{
+ const digits=[0,2,2,1][i]
+ el.textContent=dims.slice(i*2,i*2+2).map(n=>n.toFixed(digits)).join(i===3?'X':'x')+(i===3?' CM':' cm')
+ })
+ Array.from($('formats').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+ $('mirror').setAttribute('aria-pressed',!solid);$('solid').setAttribute('aria-pressed',solid)
+ $('color').hidden=!solid
+ $('report').hidden=true
+ $('quality').disabled=$('save').disabled=!photo
+ $('preview').hidden=$('change').hidden=!photo
+ $('upload').hidden=!!photo
+ if(photo){
+ const c=$('preview'),scale=1500/Math.max(dims[6],dims[7])
+ c.width=Math.round(dims[6]*scale);c.height=Math.round(dims[7]*scale)
+ paint(c,c.width,c.height,0)
+ }
+}
+$('flip').onclick=()=>{vertical=!vertical;refresh()}
+$('mirror').onclick=()=>{solid=false;refresh()}
+$('solid').onclick=()=>{solid=true;refresh()}
+$('color').oninput=refresh
+$('reset').onclick=()=>{index=0;vertical=solid=false;HTMLFormElement.prototype.reset.call(document.forms[0]);refresh()}
+$('fresh').onclick=()=>{photo?.close();photo=null;$('reset').click();$('order').value=$('item').value='';scrollTo(0,0)}
+$('upload').onclick=$('change').onclick=()=>$('file').click()
+$('file').onchange=e=>{loadPhoto(e.target.files[0]);e.target.value=''}
+$('stage').ondragover=e=>{e.preventDefault();$('stage').classList.add('over')}
+$('stage').ondragleave=()=>$('stage').classList.remove('over')
+$('stage').ondrop=e=>{e.preventDefault();$('stage').ondragleave();loadPhoto(e.dataTransfer.files[0])}
+async function loadPhoto(file){
+ if(!file||busy)return
+ try{const img=await createImageBitmap(file);photo?.close();photo=img;refresh()}
+ catch{alert('No se pudo abrir la imagen. Prueba con JPG, PNG o WebP.')}
+}
+$('quality').onclick=()=>{
+ const dpi=Math.min(photo.width/dims[2],photo.height/dims[3])*2.54
+ $('report').hidden=false
+ $('report').textContent=photo.width+' × '+photo.height+' px · '+dpi.toFixed(1)+' PPP efectivos. '+(dpi>=+$('dpi').value?'Resolución suficiente.':'Se ampliará la imagen para alcanzar los PPP elegidos.')
+}
+// CV centrado, extensión hasta CC y margen transparente hasta MT.
+function paint(canvas,W,H,offset){
+ const ctx=canvas.getContext('2d')
+ const [,,cw,ch,bw,bh,mw,mh]=dims
+ const w=Math.round(W*cw/mw),h=Math.round(H*ch/mh)
+ const x=Math.round((W-w)/2),y=Math.round((H-h)/2)
+ const mx=Math.round(W*(mw-bw)/mw/2),my=Math.round(H*(mh-bh)/mh/2)
+ ctx.translate(0,-offset)
+ ctx.beginPath();ctx.rect(mx,my,W-2*mx,H-2*my);ctx.clip()
+ if(solid){ctx.fillStyle=$('color').value;ctx.fillRect(0,0,W,H);ctx.clearRect(x,y,w,h)}
+ const scale=Math.max(w/photo.width,h/photo.height)
+ const sw=w/scale,sh=h/scale
+ ctx.filter='saturate('+(100+Number($('sat').value))+'%)'
+ const flips=solid?[0]:[-1,0,1]
+ for(const i of flips)for(const j of flips){
+ if(y+(j+1)*h<=offset||y+j*h>=offset+canvas.height)continue
+ ctx.save();ctx.translate(x+(i>0?2*w:0),y+(j>0?2*h:0));ctx.scale(i?-1:1,j?-1:1)
+ ctx.drawImage(photo,(photo.width-sw)/2,(photo.height-sh)/2,sw,sh,0,0,w,h)
+ ctx.restore()
+ }
+}
+refresh()
+// Codificación por franjas para evitar un lienzo de hasta 309 millones de píxeles.
+const encoder=new TextEncoder()
+const uint=n=>new Uint8Array([n>>>24,n>>>16,n>>>8,n])
+const crcTable=Array.from({length:256},(_,n)=>{
+ for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0)
+ return n
+})
+function chunk(name,data){
+ const type=encoder.encode(name)
+ let crc=-1
+ for(const part of [type,data])for(const byte of part)crc=(crc>>>8)^crcTable[(crc^byte)&255]
+ return new Blob([uint(data.length),type,data,uint(~crc)])
+}
+async function png(){
+ const dpi=+$('dpi').value,ppm=Math.round(dpi/0.0254)
+ const [W,H]=dims.slice(6).map(n=>Math.round(n*dpi/2.54))
+ const parts=[new Uint8Array([137,80,78,71,13,10,26,10]),
+ chunk('IHDR',new Uint8Array([...uint(W),...uint(H),8,6,0,0,0])),
+ chunk('pHYs',new Uint8Array([...uint(ppm),...uint(ppm),1]))]
+ if($('notes').value)parts.push(chunk('iTXt',encoder.encode('Description\0\0\0\0\0'+$('notes').value)))
+ const stream=new CompressionStream('deflate'),writer=stream.writable.getWriter()
+ const done=stream.readable.pipeTo(new WritableStream({write(bytes){parts.push(chunk('IDAT',bytes))}}))
+ const c=document.createElement('canvas')
+ c.width=W
+ const ctx=c.getContext('2d',{willReadFrequently:true})
+ for(let y=0;y<H;y+=128){
+ c.height=Math.min(128,H-y)
+ paint(c,W,H,y)
+ const data=ctx.getImageData(0,0,W,c.height).data
+ const stride=W*4,rows=new Uint8Array((stride+1)*c.height)
+ for(let r=0;r<c.height;r++)rows.set(data.subarray(r*stride,(r+1)*stride),r*(stride+1)+1)
+ await writer.write(rows)
+ $('save').textContent=Math.floor((y+c.height)*100/H)+' %'
+ await new Promise(resolve=>setTimeout(resolve,0))
+ }
+ await writer.close();await done
+ parts.push(chunk('IEND',new Uint8Array()))
+ return new Blob(parts,{type:'image/png'})
+}
+$('save').onclick=async()=>{
+ if(busy)return
+ busy=true
+ const label=$('save').innerHTML
+ document.querySelector('main').inert=true
+ try{
+ const link=document.createElement('a')
+ link.download=[$('order').value,$('item').value,'MT',dims.slice(6).join('x')+'cm'].filter(Boolean).join('_')+'.png'
+ link.href=URL.createObjectURL(await png())
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+ }catch(err){console.error(err);alert('Error al exportar. Prueba con menos PPP en Chrome actualizado.')}
+ finally{busy=false;document.querySelector('main').inert=false;$('save').innerHTML=label}
+}
+</script>
+</html>
