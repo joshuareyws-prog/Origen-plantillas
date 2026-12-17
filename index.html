@@ -165,7 +165,7 @@ function resetTemplate(newOrder){
  index=0
  vertical=solid=false
  HTMLFormElement.prototype.reset.call(document.forms[0])
- if(newOrder) $('order').value=$('item').value=''
+ $('order').value=$('item').value=''
  refresh()
  scrollTo(0,0)
  $('notice').textContent=newOrder?'Nueva plantilla':'Plantilla reiniciada'
